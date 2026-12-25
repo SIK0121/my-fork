@@ -1,0 +1,12 @@
+* text=auto
+*.mp4 binary
+*.png binary
+*.jpg binary
+*.glb binary
+*.hdr binary
+*.wasm binary
+*.woff2 binary
+*.ico binary
+*.icns binary
+packs/** linguist-vendored
+vendor/** linguist-vendored

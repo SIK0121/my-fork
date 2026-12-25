@@ -1,0 +1,69 @@
+<!doctype html><meta charset="utf-8"><script type="module">
+// 픽셀 효과 실행기: 부모 화면이 보내는 신호에 맞춰 그리고, 완성된 그림만 돌려줍니다.
+const B = new URL(location.href).searchParams.get("base"), players = new Map(), ASPECT = 16 / 9;
+const core = await import(`${B}src/core/index.js`);
+const { createFrame, clearFrame, createFx, createAct, actBounds, composite, backdrop, drawActor, painterFor, stockActor, actorAlphaOf } = core;
+class Player {
+  constructor(id, mod, seed) {
+    this.id = id; this.mod = mod; this.meta = mod.meta; this.seed = seed;
+    const acted = this.acted = !!mod.act && !!createAct, b = acted ? { ...actBounds(mod) } : null, pad = acted ? 1.1 : 1.15;
+    if (b) b.y1 = Math.min(b.y1, 22);
+    const [w, h] = acted ? [b.x1 - b.x0, b.y1 - b.y0] : this.meta.size, [ox, oy] = acted ? [-b.x0, -b.y0] : this.meta.origin;
+    this.W = Math.ceil(Math.max(w * pad, h * pad * ASPECT)); this.H = Math.ceil(this.W / ASPECT);
+    this.x = Math.floor((this.W - w) / 2) + ox;
+    this.y = acted ? Math.max(oy + 2, this.H - b.y1 - 2) : Math.floor((this.H - h) / 2) + oy;
+    this.frame = createFrame(this.W, this.H); this.img = new ImageData(this.W, this.H);
+    this.bg = this.meta.bg === "none" || !backdrop ? null : backdrop(this.meta.bg, this.W, this.H, this.y);
+    this.restart();
+  }
+  restart() {
+    this.inst = (this.acted ? createAct : createFx)(this.mod, { x: this.x, y: this.y });
+    this.acc = 0; this.wait = 0; this.dirty = true;
+  }
+  still() { // 멈춘 그림: 효과가 가장 잘 보이는 중간 장면까지 한 번에 진행
+    const step = 1 / (this.meta.fps || 30), n = Math.min(90, Math.round(((this.meta.duration || 1) * 0.45) / step));
+    for (let i = 0; i < n && !(this.acted && this.inst.done()); i++) this.inst.update(step);
+    this.once = true;
+  }
+  tick(dt) {
+    const m = this.meta, step = 1 / (m.fps || 30);
+    this.acc = Math.min(this.acc + dt, 0.25);
+    while (this.acc >= step - 1e-6) {
+      this.acc -= step; this.dirty = true;
+      if (!m.loop && (this.acted ? this.inst.done() : this.inst.t >= m.duration)) { this.wait += step; if (this.wait > 0.45) this.restart(); }
+      else this.inst.update(step);
+    }
+    if (!this.dirty) return false;
+    this.dirty = false;
+    const f = clearFrame(this.frame);
+    if (this.acted) this.inst.draw(f);
+    else {
+      this.inst.draw(f, "back");
+      const t = m.loop ? this.inst.t % m.duration : Math.min(this.inst.t, m.duration);
+      if (m.actor) drawActor(painterFor(f).place(this.x, this.y, false), this.inst.options.actor ?? stockActor(), actorAlphaOf(this.mod, t, this.inst.options));
+      this.inst.draw(f, "front");
+    }
+    composite(f, this.img.data, this.bg);
+    return true;
+  }
+}
+const fail = (id, e) => { players.delete(id); parent.postMessage({ type: "fail", id, message: String(e?.message ?? e) }, "*"); };
+addEventListener("message", async ({ data, source }) => {
+  if (source !== parent) return;
+  if (data.type === "show") {
+    if (players.has(data.id)) return;
+    players.set(data.id, null);
+    try { const mod = await import(B + data.path); if (players.has(data.id)) { const p = new Player(data.id, mod); if (data.once) p.still(); players.set(data.id, p); } } catch (e) { fail(data.id, e); }
+  } else if (data.type === "hide") players.delete(data.id);
+  else if (data.type === "restart") players.get(data.id)?.restart();
+  else if (data.type === "tick") {
+    const out = [], move = [], still = [];
+    for (const [id, p] of players) {
+      if (!p) continue;
+      try { if (p.tick(p.once ? 0 : data.dt)) { const c = new OffscreenCanvas(p.W, p.H); c.getContext("2d").putImageData(p.img, ...(p.inst.shake ?? [0, 0])); const b = c.transferToImageBitmap(); out.push([id, b]); move.push(b); if (p.once) { still.push(id); players.delete(id); } } } catch (e) { fail(id, e); }
+    }
+    parent.postMessage({ type: "frames", out, still }, "*", move);
+  }
+});
+parent.postMessage({ type: "ready" }, "*");
+</script>

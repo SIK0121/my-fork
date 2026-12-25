@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Fork</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="login" class="login" hidden>
+  <section class="login-box">
+    <h1 id="l-title">My Fork</h1>
+    <p class="lede" id="l-lede">GitHub 아이디와 비밀번호로 로그인하면 포크한 저장소의 효과와 모션 그래픽을 찾아 보여 드립니다.</p>
+    <p class="error" id="login-error" role="alert" hidden></p>
+    <p id="l-wait" hidden>포크를 확인하고 있습니다.</p>
+    <button class="btn primary" id="l-open" hidden>로그인</button>
+    <button class="btn" id="l-cancel" hidden>취소하고 돌아가기</button>
+    <p class="hint l-live">오른쪽은 GitHub의 공식 로그인 화면입니다. 비밀번호는 GitHub로 바로 전달되며 이 프로그램은 읽거나 저장하지 않습니다.</p>
+    <p class="hint l-live">현재 주소: <b id="l-host">github.com</b></p>
+    <details>
+      <summary>다른 방법으로 보기</summary>
+      <form id="guest">
+        <label for="g-in">로그인 없이 공개 포크 보기</label>
+        <div class="row"><input id="g-in" autocomplete="off" spellcheck="false" placeholder="GitHub 아이디" required><button class="btn">보기</button></div>
+      </form>
+      <form id="token">
+        <label for="t-in">액세스 토큰으로 로그인</label>
+        <div class="row"><input id="t-in" type="password" autocomplete="off" required><button class="btn">로그인</button></div>
+        <p class="hint">포크가 매우 많거나 비공개 포크가 있을 때 사용합니다. <a href="https://github.com/settings/tokens/new?description=My%20Fork" target="_blank" rel="noopener">토큰 만들기</a></p>
+      </form>
+    </details>
+  </section>
+  <section class="login-side" aria-label="GitHub 로그인 화면"></section>
+</main>
+
+<div id="app" class="app" hidden>
+  <aside>
+    <div class="side-top"><button class="btn" id="refresh">새로고침</button><span id="r-note" role="status"></span></div>
+    <nav id="repos" aria-label="포크한 저장소"></nav>
+    <a id="update" class="update" target="_blank" rel="noopener" hidden></a>
+    <a class="who" id="who" target="_blank" rel="noopener" title="GitHub 프로필 열기"><img id="avatar" alt="" width="30" height="30"><span><b id="who-name"></b><small id="who-sub"></small></span></a>
+  </aside>
+  <main id="main">
+    <header class="bar">
+      <input id="search" type="search" placeholder="효과 이름 검색 (예: 불, 번개, orbit)" aria-label="효과 검색">
+      <label class="check"><input type="checkbox" id="autoplay"> 자동 재생</label>
+    </header>
+    <div id="view"></div>
+  </main>
+</div>
+
+<dialog id="detail" aria-labelledby="dt-name">
+  <div class="dt-top"><button class="btn quiet" id="dt-prev">이전</button><button class="btn quiet" id="dt-next">다음</button><span id="dt-pos"></span><button class="btn quiet" id="dt-close">닫기</button></div>
+  <div class="dt-stage" id="dt-stage"></div>
+  <div class="dt-tabs" id="dt-tabs"></div>
+  <h2 id="dt-name"></h2>
+  <p class="dt-meta" id="dt-meta"></p>
+  <p id="dt-desc" class="dt-desc"></p>
+  <div class="row"><button class="btn" id="dt-fav"></button><button class="btn" id="dt-code">코드 보기</button><a class="btn" id="dt-gh" target="_blank" rel="noopener">GitHub에서 열기</a><button class="btn" id="dt-replay" hidden>처음부터 재생</button></div>
+  <div id="dt-src" hidden><button class="btn" id="dt-copy">코드 복사</button><pre tabindex="0"></pre></div>
+</dialog>
+<dialog id="prefs" class="prefs" aria-labelledby="pf-title">
+  <div class="dt-top"><h2 id="pf-title">설정</h2><button class="btn quiet" data-close>닫기</button></div>
+  <fieldset><legend>화면 모드</legend>
+    <label><input type="radio" name="theme" value="system"> 시스템 설정 따르기</label>
+    <label><input type="radio" name="theme" value="light"> 밝게</label>
+    <label><input type="radio" name="theme" value="dark"> 어둡게</label>
+  </fieldset>
+  <section><h3 id="pf-bg">창을 닫았을 때</h3>
+    <label><input type="checkbox" id="pf-tray"> <span id="pf-tray-t">시스템 트레이에 남겨 두기</span></label>
+    <label><input type="checkbox" id="pf-notify"> 새로 추가한 포크를 찾아 알리기</label>
+    <p class="hint">창이 닫혀 있는 동안 한 시간에 한 번 확인합니다.</p></section>
+  <section><h3>저장 공간</h3><p>받아 둔 미리보기 파일 <b id="pf-size"></b></p><button class="btn" id="pf-clear">비우기</button><p class="hint">비우면 다음에 볼 때 다시 받습니다. 즐겨찾기와 메모는 지워지지 않습니다.</p></section>
+  <section><h3>메모와 즐겨찾기</h3><div class="row"><button class="btn" id="pf-export">내보내기</button><button class="btn" id="pf-import">가져오기</button></div><p class="hint">이 컴퓨터에만 저장됩니다. 백업하거나 다른 컴퓨터로 옮길 때 사용합니다.</p></section>
+  <p id="pf-msg" role="status" class="hint"></p>
+</dialog>
+<dialog id="about" class="prefs" aria-labelledby="ab-title">
+  <div class="dt-top"><h2 id="ab-title">정보</h2><button class="btn quiet" data-close>닫기</button></div>
+  <div class="about"><img src="icon.svg" alt="" width="56" height="56"><div><b>My Fork <span id="pf-ver"></span></b><p>GitHub 사용자 <a href="https://github.com/ssc9827" target="_blank" rel="noopener">@ssc9827</a>의 개인 프로젝트입니다. 무료로 제공하며 별도의 보증은 없습니다. GitHub, Inc.와는 관련이 없습니다.</p></div></div>
+  <div class="row"><button class="btn" id="pf-update">새 버전 확인</button><a class="btn" id="pf-issue" target="_blank" rel="noopener">오류 제보</a><button class="btn" id="pf-notice">라이선스</button></div>
+  <p id="ab-msg" role="status" class="hint"></p>
+  <pre id="pf-text" tabindex="0" hidden></pre>
+</dialog>
+<svg width="0" height="0" class="defs" aria-hidden="true"><defs>
+  <clipPath id="new-clip"><rect width="38.5" height="18" rx="4.5"/></clipPath>
+  <linearGradient id="new-glow"><stop offset="0" stop-color="#ffe9a6" stop-opacity="0"/><stop offset=".5" stop-color="#ffe9a6" stop-opacity=".85"/><stop offset="1" stop-color="#ffe9a6" stop-opacity="0"/></linearGradient>
+  <path id="new-text" fill="#412402" d="M8.12 12.56H6.12V5.4H8.03V6.66H8.1Q8.36 6.03 8.91 5.67Q9.47 5.31 10.26 5.31Q11.01 5.31 11.56 5.63Q12.12 5.95 12.43 6.56Q12.73 7.17 12.73 7.99V12.56H10.73V8.35Q10.73 7.92 10.58 7.61Q10.43 7.3 10.15 7.13Q9.87 6.97 9.47 6.97Q9.07 6.97 8.76 7.14Q8.46 7.31 8.29 7.64Q8.12 7.96 8.12 8.42ZM14.06 9.01Q14.06 7.91 14.49 7.07Q14.93 6.23 15.71 5.77Q16.5 5.31 17.54 5.31Q18.52 5.31 19.28 5.71Q20.04 6.12 20.48 6.94Q20.91 7.76 20.91 8.93V9.49H14.86V8.25H19.03Q19.03 7.82 18.84 7.5Q18.66 7.17 18.33 6.98Q18 6.79 17.57 6.79Q17.13 6.79 16.79 7Q16.44 7.2 16.24 7.55Q16.05 7.9 16.04 8.32V9.49Q16.04 10.02 16.24 10.4Q16.43 10.79 16.8 11Q17.16 11.21 17.65 11.21Q17.97 11.21 18.24 11.11Q18.5 11.02 18.69 10.87Q18.88 10.71 18.97 10.5H20.87Q20.73 11.16 20.3 11.66Q19.87 12.15 19.18 12.42Q18.49 12.69 17.62 12.69Q16.53 12.69 15.73 12.25Q14.93 11.8 14.49 10.97Q14.06 10.14 14.06 9.01ZM21.72 5.4H23.75L24.85 10.2H24.91L26.06 5.4H28.05L29.22 10.16H29.28L30.36 5.4H32.38L30.44 12.56H28.32L27.09 8.08H27.01L25.79 12.56H23.66Z"/>
+</defs></svg>
+<div id="host" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
