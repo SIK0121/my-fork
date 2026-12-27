@@ -446,7 +446,7 @@ async function fillPanel(d) {
 
     $("#pf-ver").textContent = a.version; $("#pf-size").textContent = size(a.cache); $("#pf-issue").href = `https://github.com/${a.repo}/issues`;
     for (const i of document.querySelectorAll("[name=theme]")) i.checked = i.value === a.theme;
-    if (a.mac) { $("#pf-bg").textContent = t("백그라운드"); $("#pf-tray-t").textContent = t("메뉴 막대에 아이콘 표시"); }
+    if (a.mac) { $("#pf-bg").textContent = t("백그라운드"); $("#pf-tray-t").textContent = t("메뉴 막대에 아이콘 표시"); $("#pf-notify-t").textContent = t("알림 받기"); }
     $("#pf-tray").checked = !!a.tray; $("#pf-notify").checked = a.notify; $("#pf-notify").disabled = !a.mac && !a.tray; $("#pf-tray").mac = a.mac;
   } catch (e) { (d === pf ? $("#pf-msg") : $("#ab-msg")).textContent = e.message; }
 }

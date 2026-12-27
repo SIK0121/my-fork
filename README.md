@@ -16,7 +16,7 @@ My Fork is a desktop app that finds the effects and motion graphics inside the G
 - Keep one Markdown note per fork. Search looks through your notes too.
 - Refresh to pick up forks you've just added. They're marked "new" until you open them.
 - Sort your forks by date or name from **View > Sort forks**.
-- Keep the app in the system tray and get notified about new forks. Change this in **Tools > Settings**.
+- Keep the app in the system tray and get small notifications about new forks and new versions. Turn them on or off in **Tools > Settings**.
 - Available in English and Korean. The app follows your computer's language at first. Change it on the sign-in screen or in **Tools > Settings**.
 
 ## Install

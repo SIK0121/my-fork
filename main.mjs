@@ -119,7 +119,7 @@ function open(command) {
 }
 async function askTray() {
   if (asking) return; asking = true;
-  const { response } = await dialog.showMessageBox(win, { type: "question", title: "My Fork", message: t("창을 닫아도 시스템 트레이에 남겨 둘까요?"), detail: t("트레이에 남겨 두면 새로 추가한 포크를 찾아 알려 드립니다.\n이 선택은 나중에 도구 > 설정에서 바꿀 수 있습니다."), buttons: [t("트레이에 남기기"), t("완전히 종료"), t("취소")], defaultId: 0, cancelId: 2, noLink: true });
+  const { response } = await dialog.showMessageBox(win, { type: "question", title: "My Fork", message: t("창을 닫아도 시스템 트레이에 남겨 둘까요?"), detail: t("트레이에 남겨 두면 새 포크와 새 버전을 알려 드립니다.\n이 선택은 나중에 도구 > 설정에서 바꿀 수 있습니다."), buttons: [t("트레이에 남기기"), t("완전히 종료"), t("취소")], defaultId: 0, cancelId: 2, noLink: true });
   asking = false;
   if (response === 2) return;
   prefs.tray = response === 0; savePrefs(); drawTray();
@@ -136,9 +136,9 @@ function drawTray() {
     if (!MAC) tray.on("click", () => open());
   } catch (e) { console.error(e); tray = null; }
 }
-function tell(title, body) {
-  if (process.platform === "win32" && tray) { tray.removeAllListeners("balloon-click"); tray.once("balloon-click", () => open()); return tray.displayBalloon({ title, content: body, icon: nativeImage.createFromPath(join(HERE, "ui", "tray.png")) }); }
-  if (Notification.isSupported()) { const n = new Notification({ title, body }); n.on("click", () => open()); n.show(); }
+function tell(title, body, act = open) {
+  if (process.platform === "win32" && tray) { tray.removeAllListeners("balloon-click"); tray.once("balloon-click", () => act()); return tray.displayBalloon({ title, content: body, icon: nativeImage.createFromPath(join(HERE, "ui", "tray.png")) }); }
+  if (Notification.isSupported()) { const n = new Notification({ title, body }); n.on("click", () => act()); n.show(); }
 }
 // 언어를 바꾸면 메뉴, 트레이, 화면을 함께 바꿉니다. 고른 적이 없으면 컴퓨터 언어를 따릅니다.
 function useLang(l) {
@@ -146,14 +146,25 @@ function useLang(l) {
   prefs.lang = l; savePrefs(); setLang(l); drawMenu(); tray?.destroy(); tray = null; drawTray();
   win?.webContents.executeJavaScript(`window.fpCommand?.("lang:${l}")`).catch(() => {});
 }
-// 창이 닫혀 있는 동안 한 시간에 한 번 새 포크를 확인합니다.
+// 창이 닫혀 있는 동안 한 시간에 한 번 새 포크와 새 버전을 확인합니다. 알림은 한 번에 하나만 띄웁니다.
+async function watch() { if (!(await checkForks())) await checkVersion(); }
+// 같은 버전은 한 번만 알립니다. 누르면 다운로드 페이지가 열립니다.
+async function checkVersion() {
+  if (win || prefs.notify === false) return;
+  try {
+    const { version, url } = await server.checkUpdate();
+    if (!version || version === prefs.told || win) return;
+    prefs.told = version; savePrefs();
+    tell(t("새 버전 {0}이 나왔습니다", version), t("누르면 다운로드 페이지가 열립니다."), () => openOutside(url));
+  } catch (e) { console.error(e); }
+}
 async function checkForks(asked) {
   if (asked && win) return open("refresh");
   if (!asked && (win || prefs.notify === false)) return;
   try {
     const added = await server.checkForks();
-    if (added.length) tell(t("새 포크 {0}개를 찾았습니다", added.length), added.join(", "));
-    else if (asked) tell("My Fork", signedIn ? t("새 포크가 없습니다.") : t("로그인한 뒤 확인할 수 있습니다."));
+    if (added.length) { tell(t("새 포크 {0}개를 찾았습니다", added.length), added.join(", ")); return true; }
+    if (asked) tell("My Fork", signedIn ? t("새 포크가 없습니다.") : t("로그인한 뒤 확인할 수 있습니다."));
   } catch (e) { if (asked) tell("My Fork", e.message); }
 }
 
@@ -184,5 +195,5 @@ app.whenReady().then(async () => {
   drawMenu();
   server = await import("./server.mjs"); appUrl = await server.ready;
   drawTray(); open();
-  setInterval(checkForks, +(process.env.FP_CHECK_MS ?? 3600000));
+  setInterval(watch, +(process.env.FP_CHECK_MS ?? 3600000));
 }).catch((e) => { dialog.showErrorBox(t("My Fork를 시작하지 못했습니다"), String(e?.message ?? e)); app.quit(); });

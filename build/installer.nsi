@@ -9,7 +9,7 @@ OutFile "../dist/MyFork-Setup.exe"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 InstallDir "$LOCALAPPDATA\Programs\MyFork"
-VIProductVersion 2.7.1.0
+VIProductVersion 2.8.0.0
 !define MUI_ICON icon.ico
 !define MUI_UNICON icon.ico
 !define MUI_FINISHPAGE_RUN "$INSTDIR\MyFork.exe"
@@ -31,12 +31,12 @@ VIAddVersionKey /LANG=1033 ProductName "${NAME}"
 VIAddVersionKey /LANG=1033 FileDescription "${NAME} Setup"
 VIAddVersionKey /LANG=1033 CompanyName "SIK0121"
 VIAddVersionKey /LANG=1033 LegalCopyright "Copyright (c) 2026 SIK0121"
-VIAddVersionKey /LANG=1033 FileVersion "2.7.1"
+VIAddVersionKey /LANG=1033 FileVersion "2.8.0"
 VIAddVersionKey /LANG=1042 ProductName "${NAME}"
 VIAddVersionKey /LANG=1042 FileDescription "${NAME} 설치"
 VIAddVersionKey /LANG=1042 CompanyName "SIK0121"
 VIAddVersionKey /LANG=1042 LegalCopyright "Copyright (c) 2026 SIK0121"
-VIAddVersionKey /LANG=1042 FileVersion "2.7.1"
+VIAddVersionKey /LANG=1042 FileVersion "2.8.0"
 Function .onInit
   ${IfNot} ${RunningX64}
     MessageBox MB_ICONSTOP "$(NEED64)" /SD IDOK
@@ -61,7 +61,7 @@ Section
   CreateShortcut "$SMPROGRAMS\${NAME}.lnk" "$INSTDIR\MyFork.exe"
   CreateShortcut "$DESKTOP\${NAME}.lnk" "$INSTDIR\MyFork.exe"
   WriteRegStr HKCU "${UN}" DisplayName "${NAME}"
-  WriteRegStr HKCU "${UN}" DisplayVersion "2.7.1"
+  WriteRegStr HKCU "${UN}" DisplayVersion "2.8.0"
   WriteRegStr HKCU "${UN}" Publisher "SIK0121"
   WriteRegStr HKCU "${UN}" DisplayIcon "$INSTDIR\MyFork.exe"
   WriteRegStr HKCU "${UN}" UninstallString '"$INSTDIR\Uninstall.exe"'

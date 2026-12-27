@@ -1,5 +1,12 @@
 # Changelog / 변경 내역
 
+## 2.8.0
+- Get a small notification from the system tray when a new version is available. Select it to open the download page.
+- Turn tray notifications on or off in Tools > Settings.
+
+- 새 버전이 나오면 시스템 트레이에서 작은 알림으로 알려 줍니다. 누르면 다운로드 페이지가 열립니다.
+- "도구 > 설정"에서 트레이 알림을 켜고 끌 수 있습니다.
+
 ## 2.7.1
 - Corrected the author's GitHub name and links.
 - 만든 사람의 GitHub 이름과 링크를 바로잡았습니다.

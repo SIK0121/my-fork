@@ -68,6 +68,7 @@ async function getForks(refresh) {
 }
 
 // 창이 닫혀 있을 때 새로 추가된 포크 이름을 찾음
+export async function checkUpdate() { const v = await gh.latestRelease(REPO), n = (s) => s.split(".").reduce((a, x) => a * 1000 + +x, 0); return { version: v && n(v) > n(PKG.version) ? v : null, checked: !!v, url: `https://github.com/${REPO}/releases/latest` }; }
 export async function checkForks() {
   if (!session || !mine().known) return [];
   const before = new Set(mine().known);
@@ -195,7 +196,7 @@ const routes = {
   },
   "GET /api/about": async () => ({ version: PKG.version, repo: REPO, theme: globalThis.myFork.theme(), ...globalThis.myFork.options(), cache: await dirSize(join(DATA, "cache")) }),
   "GET /api/notices": async () => ({ text: await readFile(join(HERE, "THIRD_PARTY_NOTICES.md"), "utf8") }),
-  "GET /api/update": async () => { const v = await gh.latestRelease(REPO), n = (s) => s.split(".").reduce((a, x) => a * 1000 + +x, 0); return { version: v && n(v) > n(PKG.version) ? v : null, checked: !!v, url: `https://github.com/${REPO}/releases/latest` }; },
+  "GET /api/update": () => checkUpdate(),
   "POST /api/options": async (b) => { globalThis.myFork.setOptions(b); return { ok: true }; },
   "POST /api/login/window/visible": async (b) => { globalThis.myFork.showLogin(!!b.on); return { ok: true }; },
   "POST /api/theme": async (b) => { globalThis.myFork.setTheme(["light", "dark"].includes(b.theme) ? b.theme : "system"); return { ok: true }; },
