@@ -1,85 +1,93 @@
 # My Fork
 
-GitHub에서 포크한 저장소에 담긴 효과와 모션 그래픽을 이름과 함께 한 화면에서 재생하는 데스크톱 앱입니다.
+English | [한국어](README.ko.md)
 
-*My Fork is a desktop app that finds the effects and motion graphics inside your forked GitHub repositories and plays them side by side. The interface is in Korean.*
+My Fork is a desktop app that finds the effects and motion graphics inside the GitHub repositories you've forked, and plays them on one screen with their names.
 
-![픽셀 효과 목록 화면](docs/screenshot.png)
+![Effects from a forked repository](docs/screenshot.png)
 
-## 주요 기능
+## Features
 
-- GitHub에 로그인하면 공개 포크를 자동으로 찾아 저장소별로 정리합니다.
-- CSS 애니메이션, 셰이더(GLSL), Lottie, HTML 데모, GIF·영상, 갤러리 이미지를 자동으로 찾아 보여 줍니다.
-- 포크 목록은 "보기 > 포크 정렬"에서 포크한 날짜순이나 이름순으로 바꿀 수 있습니다.
-- 분류와 이름으로 찾을 수 있으며 "불", "번개" 같은 한글로도 검색됩니다.
-- 항목을 누르면 큰 화면과 코드를 볼 수 있고, 별을 눌러 즐겨찾기에 모을 수 있습니다.
-- 포크마다 마크다운 메모를 하나씩 남길 수 있고, 검색창에서 메모 내용으로도 포크를 찾습니다.
-- 새로고침하면 사용 중에 추가한 포크를 찾아 "new"로 표시합니다. 열어 보면 표시가 사라집니다.
-- 저장소마다 미리보기, README, 메모를 탭으로 오가며 봅니다. 미리볼 효과가 없는 저장소는 README가 먼저 열립니다.
-- 창을 닫아도 시스템 트레이에 남겨 두고 새 포크를 알림으로 받을 수 있습니다. "도구 > 설정"에서 바꿉니다.
+- Sign in to GitHub and your public forks are found and organized by repository.
+- CSS animations, shaders (GLSL), Lottie files, HTML demos, GIFs, videos and gallery images are detected and played.
+- Browse by category or search by name.
+- Select an effect to see it larger, along with its code. Star it to keep it in your favorites.
+- Each repository has Preview, README and Notes tabs. If there's nothing to preview, the README opens first.
+- Keep one Markdown note per fork. Search looks through your notes too.
+- Refresh to pick up forks you've just added. They're marked "new" until you open them.
+- Sort your forks by date or name from **View > Sort forks**.
+- Keep the app in the system tray and get notified about new forks. Change this in **Tools > Settings**.
+- Available in English and Korean. The app follows your computer's language at first. Change it on the sign-in screen or in **Tools > Settings**.
 
-## 설치
+## Install
 
-[Releases](../../releases)에서 컴퓨터에 맞는 파일을 받습니다.
+Download the file for your computer from [Releases](../../releases).
 
-| 운영체제 | 파일 | 조건 |
+| System | File | Requires |
 |---|---|---|
-| Windows | `MyFork-버전-Windows.zip` | 64비트 Windows 10 이상 |
-| Mac | `MyFork-버전-Mac.zip` | Apple 칩(M1 이후), macOS 13 이상 |
+| Windows | `MyFork-version-Windows.zip` | 64-bit Windows 10 or later |
+| Mac | `MyFork-version-Mac.zip` | Apple silicon (M1 or later), macOS 13 or later |
 
-개발자 서명이 없는 앱이라 처음 실행할 때 보안 안내가 나타납니다.
+The app isn't signed with a developer certificate, so you'll see a security warning the first time you open it.
 
-- **Windows:** 압축을 풀고 설치 파일을 실행합니다. "추가 정보"를 누른 뒤 "실행"을 누릅니다.
-- **Mac:** 앱을 응용 프로그램 폴더로 옮겨 엽니다. 막히면 시스템 설정의 "개인정보 보호 및 보안"에서 "그래도 열기"를 누릅니다.
+- **Windows:** Unzip the file and run the installer. Select **More info**, then **Run anyway**.
+- **Mac:** Move the app to your Applications folder and open it. If it's blocked, go to **System Settings > Privacy & Security** and select **Open Anyway**.
 
-## 로그인 정보
+## Your sign-in and data
 
-앱 안에 GitHub 공식 로그인 화면이 열리며, 비밀번호는 GitHub로 바로 전달됩니다. 앱은 비밀번호를 읽거나 저장하지 않고 계정 이름, 번호, 프로필 사진 주소만 컴퓨터에 저장합니다. 로그아웃하면 지워집니다. 메모, 즐겨찾기, 확인한 포크 목록은 다음 로그인을 위해 컴퓨터에 남습니다. 메모는 암호화하지 않으므로 비밀번호나 토큰을 적지 마세요.
+GitHub's official sign-in page opens inside the app, and your password goes straight to GitHub. The app never reads or stores your password. It saves only your account name, account number and profile picture address on your computer, and removes them when you sign out. Your notes, favorites and the list of forks you've seen stay on your computer for the next time you sign in. Notes aren't encrypted, so don't put passwords or tokens in them.
 
-메모와 즐겨찾기는 다른 컴퓨터와 자동으로 맞춰지지 않습니다. "도구 > 설정"의 내보내기와 가져오기로 옮길 수 있습니다.
+Notes and favorites don't sync between computers. To move them, use **Tools > Notes** to export all your notes to a single MD file, then import it on the other computer. Your favorites go with them. You can open the file in any text or Markdown editor, but keep the lines that start with `<!-- my-fork`, because the import needs them.
 
-액세스 토큰으로 로그인하면 토큰을 운영체제의 암호화 기능으로 잠가 저장합니다.
+If you sign in with an access token, it's locked with your operating system's encryption before it's saved.
 
-## 알려진 제한
+## Known limits
 
-- 아이디로 로그인하면 공개 포크만 보입니다. 비공개 포크를 보려면 액세스 토큰이 필요합니다.
-- GitHub 조회는 인터넷 주소당 시간당 60회로 제한됩니다. 토큰을 사용하면 늘어납니다.
-- 빌드가 필요한 컴포넌트나 파이썬 효과는 저장소에 영상이나 이미지가 있을 때만 표시됩니다.
-- manim과 react-three-rapier는 2026년 12월에 미리 만들어 둔 미리보기를 보여 줍니다.
-- 포크한 코드는 격리해 실행하며, 외부에서 데이터를 받아 오는 HTML 데모는 완전히 표시되지 않을 수 있습니다.
-- 새 버전이 나오면 앱에서 알려 주지만 자동으로 설치하지는 않습니다. Releases에서 받아 주세요.
-- README 속 외부 이미지는 해당 사이트에서 직접 불러옵니다.
+- Signing in with your account shows public forks only. To see private forks, use an access token.
+- GitHub allows 60 requests an hour per internet address. An access token raises the limit.
+- Components that need a build step, and Python effects, appear only if the repository includes videos or images of them.
+- For manim and react-three-rapier, the app shows previews made in December 2026.
+- Forked code runs in isolation. HTML demos that load data from other sites may not display fully.
+- The app tells you about new versions but doesn't install them. Download them from Releases.
+- External images in a README load directly from the sites that host them.
 
-## 직접 실행하고 빌드하기
+## Run and build from source
 
-Node.js 22.12 이상이 필요합니다.
+You need Node.js 22.12 or later.
 
 ```bash
 npm install
-npm start            # 실행
-npm run build:win    # dist 폴더에 Windows용 앱 생성
-npm run build:mac    # dist 폴더에 Mac용 앱 생성
+npm start            # run the app
+npm run build:win    # build the Windows app into dist
+npm run build:mac    # build the Mac app into dist
 ```
 
-Windows 설치 파일은 `build:win`을 실행한 뒤 [NSIS](https://nsis.sourceforge.io)로 만듭니다.
+To make the Windows installer, run `build:win`, then use [NSIS](https://nsis.sourceforge.io).
 
 ```bash
 makensis -INPUTCHARSET UTF8 build/installer.nsi
 ```
 
-| 위치 | 내용 |
+| Path | Contents |
 |---|---|
-| `main.mjs` | 앱 창과 GitHub 로그인 화면 |
-| `server.mjs` | 앱 내부 서버, 파일 보관 |
-| `lib/scan.mjs` | 저장소에서 효과를 찾는 규칙 |
-| `ui` | 화면 |
-| `sandbox` | 포크한 코드를 격리해 재생하는 실행기 |
-| `packs` | 미리 만들어 둔 미리보기 |
+| `main.mjs` | App window and GitHub sign-in page |
+| `server.mjs` | Internal server and file storage |
+| `lib/scan.mjs` | Rules for finding effects in a repository |
+| `ui` | Interface |
+| `ui/lang.js` | Interface text for each language |
+| `sandbox` | Players that run forked code in isolation |
+| `packs` | Previews made in advance |
 
-## 만든 사람과 라이선스
+Code comments are in Korean.
 
-GitHub 사용자 [@ssc9827](https://github.com/ssc9827)의 개인 프로젝트입니다. 무료로 제공하며 별도의 기술 지원이나 보증은 없습니다. 문의와 오류 제보는 [Issues](../../issues)에 남겨 주세요.
+## Add a language
 
-소스 코드는 [MIT 라이선스](LICENSE)로 공개합니다. 포함된 외부 자료는 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)에 정리되어 있습니다.
+In `ui/lang.js`, make a table like `EN` with your translations, then add one line to `LANGUAGES` at the bottom of the file. The new language appears on the sign-in screen, in Settings and in the Tools menu. Any text you haven't translated is shown in English. Text for the Windows installer is in `build/installer.nsi`.
 
-이 앱은 GitHub, Inc.와 관련이 없는 비공식 프로그램입니다.
+## Author and license
+
+This is a personal project by [@SIK0121](https://github.com/SIK0121). It's free to use and comes with no support or warranty. Send questions and bug reports through [Issues](../../issues).
+
+The source code is released under the [MIT License](LICENSE). Third-party material is listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+This is an unofficial app and isn't affiliated with GitHub, Inc.

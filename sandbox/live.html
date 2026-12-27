@@ -5,7 +5,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .fp-msg{font:13px/1.6 -apple-system,"Apple SD Gothic Neo",sans-serif;color:#5b636d;text-align:center;padding:0 12%}
 </style></head><body><div id="stage"></div><script>
 const q = new URL(location.href).searchParams, kind = q.get("kind"), u = q.get("u"), k = q.get("k"), stage = document.getElementById("stage");
-const msg = (t) => { stage.innerHTML = ""; const p = document.createElement("p"); p.className = "fp-msg"; p.textContent = t; stage.append(p); document.querySelector("canvas")?.remove(); };
+const words = JSON.parse(q.get("words") ?? "[]"); // 앱이 고른 언어의 안내 문구
+const msg = (i) => { const t = words[i] ?? ""; stage.innerHTML = ""; const p = document.createElement("p"); p.className = "fp-msg"; p.textContent = t; stage.append(p); document.querySelector("canvas")?.remove(); };
 const run = {
   css() {
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = u; document.head.append(l);
@@ -15,15 +16,15 @@ const run = {
       e.style.setProperty("animation", `${CSS.escape(k)} 1.8s ease-in-out infinite both`, "important");
       stage.append(e);
     };
-    l.onerror = () => msg("스타일 파일을 불러오지 못했습니다.");
+    l.onerror = () => msg(0);
   },
   async glsl() {
     let s = await (await fetch(u)).text();
-    if (/gl_Position/.test(s) || !/void\s+main(Image)?\s*\(/.test(s)) return msg("다른 파일과 함께 써야 하는 셰이더라 단독으로 재생할 수 없습니다.");
+    if (/gl_Position/.test(s) || !/void\s+main(Image)?\s*\(/.test(s)) return msg(1);
     const cv = document.createElement("canvas"); document.body.append(cv);
     cv.width = innerWidth * Math.min(devicePixelRatio, 1.5); cv.height = innerHeight * Math.min(devicePixelRatio, 1.5);
     const toy = /void\s+mainImage\s*\(/.test(s) && !/void\s+main\s*\(/.test(s), v3 = /#version\s+300/.test(s) || toy, gl = cv.getContext(v3 ? "webgl2" : "webgl");
-    if (!gl) return msg("이 브라우저에서 3D 그래픽을 사용할 수 없습니다.");
+    if (!gl) return msg(2);
     s = s.replace(/#version[^\n]*\n/, "").replace(/^\s*#include[^\n]*/gm, "");
     const has = (n) => new RegExp(`uniform\\s+\\w+(\\s+\\w+)?\\s+${n}\\b`).test(s);
     let head = (v3 ? "#version 300 es\n" : "") + (/OES_standard_derivatives/.test(s) ? "" : "") + (/precision\s+\w+\s+float/.test(s) ? "" : "precision highp float;\n");
@@ -37,7 +38,7 @@ const run = {
     const pr = gl.createProgram();
     for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, head + s]]) { const sh = gl.createShader(t); gl.shaderSource(sh, src); gl.compileShader(sh); gl.attachShader(pr, sh); }
     gl.linkProgram(pr);
-    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return msg("전용 입력값이 필요한 셰이더라 단독으로 재생할 수 없습니다.");
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return msg(3);
     gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const a = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
     const us = []; for (let i = 0; i < gl.getProgramParameter(pr, gl.ACTIVE_UNIFORMS); i++) { const x = gl.getActiveUniform(pr, i); us.push([x.name.replace("[0]", ""), x.type, gl.getUniformLocation(pr, x.name)]); }
@@ -55,10 +56,10 @@ const run = {
   async lottie() {
     await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "/vendor/lottie.min.js"; s.onload = ok; s.onerror = no; document.head.append(s); });
     const d = await (await fetch(u)).json();
-    if (!d.layers) return msg("Lottie 애니메이션 파일이 아닙니다.");
+    if (!d.layers) return msg(4);
     const e = document.createElement("div"); e.style.cssText = "width:100vw;height:100vh"; stage.append(e);
     lottie.loadAnimation({ container: e, renderer: "svg", loop: true, autoplay: true, animationData: d });
   },
 };
-Promise.resolve().then(() => run[kind]()).catch(() => msg("미리보기를 불러오지 못했습니다."));
+Promise.resolve().then(() => run[kind]()).catch(() => msg(5));
 </script></body></html>

@@ -1,4 +1,22 @@
-# 변경 내역
+# Changelog / 변경 내역
+
+## 2.7.1
+- Corrected the author's GitHub name and links.
+- 만든 사람의 GitHub 이름과 링크를 바로잡았습니다.
+
+## 2.7.0
+- Export all your notes to a single MD file, and import them on another computer, from Tools > Notes. Backups made with earlier versions can still be imported.
+
+- "도구 > 메모"에서 모든 메모를 MD 파일 하나로 내보내고 다른 컴퓨터에서 가져올 수 있습니다. 이전 버전에서 만든 백업 파일도 가져올 수 있습니다.
+
+## 2.6.0
+- Added English. The app follows your computer's language at first, and you can change it on the sign-in screen, in Settings or in the Tools menu.
+- Long category lists now show two rows. Select "More categories" to see the rest.
+- Fixed content shifting sideways when switching tabs or opening code.
+
+- 영어를 추가했습니다. 처음에는 컴퓨터 언어를 따르며, 로그인 화면, 설정, 도구 메뉴에서 바꿀 수 있습니다.
+- 분류가 많으면 두 줄만 보여 주고 "분류 더 보기"로 펼칩니다.
+- 탭을 바꾸거나 코드를 펼칠 때 화면이 옆으로 밀리던 문제를 고쳤습니다.
 
 ## 2.5.0
 - 이름을 My Fork로 바꾸고 심볼을 새로 만들었습니다. 이전 이름은 "포크 미리보기"입니다.

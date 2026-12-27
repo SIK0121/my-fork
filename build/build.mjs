@@ -9,9 +9,9 @@ const { version } = JSON.parse(await readFile(join(root, "package.json"), "utf8"
 const [out] = await packager({
   dir: root, out: join(root, "dist"), name: "My Fork", executableName: platform === "darwin" ? "My Fork" : "MyFork", platform, arch, overwrite: true, asar: false, appVersion: version,
   icon: join(root, "build", platform === "darwin" ? "icon.icns" : "icon.ico"),
-  ignore: [/^\/(build|dist|docs|node_modules)($|\/)/, /^\/\.git/, /^\/(README|CHANGELOG|SECURITY)\.md$/, /^\/package-lock\.json$/],
-  appCopyright: "Copyright (c) 2026 ssc9827", appBundleId: "io.github.ssc9827.myfork", extendInfo: { CFBundleDisplayName: name },
-  win32metadata: { CompanyName: "ssc9827", FileDescription: name, ProductName: name },
+  ignore: [/^\/(build|dist|docs|node_modules)($|\/)/, /^\/\.git/, /^\/(README|README\.ko|CHANGELOG|SECURITY)\.md$/, /^\/package-lock\.json$/],
+  appCopyright: "Copyright (c) 2026 SIK0121", appBundleId: "io.github.sik0121.myfork", extendInfo: { CFBundleDisplayName: name },
+  win32metadata: { CompanyName: "SIK0121", FileDescription: name, ProductName: name },
 });
 // 한국어와 영어만 남겨 용량을 줄임
 const keep = platform === "darwin" ? /^(ko|en)\.lproj$/ : /^(ko|en-US)\.pak$/, target = platform === "darwin" ? /\.lproj$/ : /\.pak$/;

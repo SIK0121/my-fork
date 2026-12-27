@@ -8,11 +8,13 @@ import { join, extname, normalize, sep, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as gh from "./lib/github.mjs";
 import { scan } from "./lib/scan.mjs";
+import { readNotes, writeNotes } from "./lib/notes.mjs";
+import { t, lang, LANGUAGES } from "./ui/lang.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DATA = process.env.FP_DATA ?? join(homedir(), ".my-fork");
 const START = +(process.env.PORT ?? 4870);
-const SCAN_VERSION = 3;
+const SCAN_VERSION = 5;
 const PKG = JSON.parse(await readFile(join(HERE, "package.json"), "utf8")), REPO = PKG.repository.replace("github:", "");
 const TYPES = { html: "text/html; charset=utf-8", htm: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", mjs: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8", json: "application/json; charset=utf-8",
   png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", avif: "image/avif", apng: "image/apng", svg: "image/svg+xml", mp4: "video/mp4", webm: "video/webm", mp3: "audio/mpeg", wav: "audio/wav",
@@ -88,12 +90,13 @@ async function cached(repo, path) {
   return pending.get(f);
 }
 
-// README: 한국어판이 있으면 먼저 고름
+// README: 화면 언어에 맞는 문서를 먼저 고름
 const findReadme = (files) => {
   const all = files.map((f) => f.path).filter((p) => /^((\.github|docs)\/)?readme[^/]*\.(md|markdown|mdx|rst|txt)$|^readme$/i.test(p));
-  const ko = files.map((f) => f.path).filter((p) => /^((\.github|docs|readmes?|i18n|translations)\/)?readme[._-](ko|kr|ko[_-]kr|korean)\.(md|markdown)$/i.test(p));
+  const own = (codes) => files.map((f) => f.path).filter((p) => new RegExp(`^((\\.github|docs|readmes?|i18n|translations)/)?readme[._-](${codes})\\.(md|markdown)$`, "i").test(p)).sort((a, b) => a.length - b.length)[0];
   const rank = (p) => (/^readme\.(md|markdown)$/i.test(p) ? 0 : /^readme(\.\w+)?$/i.test(p) ? 1 : /^readme/i.test(p) ? 3 : 2);
-  return ko.sort((a, b) => a.length - b.length)[0] ?? all.sort((a, b) => rank(a) - rank(b) || a.length - b.length)[0] ?? null;
+  const main = all.sort((a, b) => rank(a) - rank(b) || a.length - b.length)[0] ?? null;
+  return Object.fromEntries(Object.entries(LANGUAGES).map(([l, x]) => [l, own(x.readme) ?? main]));
 };
 
 async function dirSize(d) {
@@ -137,7 +140,8 @@ async function enter(login, signedIn) {
 
 const bad = (m, s = 400) => { throw new gh.GhError(s, m); };
 const routes = {
-  "GET /api/session": async () => ({ session: publicSession() }),
+  "GET /api/session": async () => ({ session: publicSession(), lang }),
+  "POST /api/lang": async (b) => { globalThis.myFork.setLang(String(b.lang)); return { ok: true }; },
   // 앱 창 안에 GitHub 로그인 화면을 띄우고, 로그인이 끝나면 계정 이름만 받아옵니다.
   "POST /api/login/window": async () => {
     const login = await globalThis.myFork.login();
@@ -145,44 +149,49 @@ const routes = {
   },
   "POST /api/login/window/close": async () => { globalThis.myFork.close(); return { ok: true }; },
   "GET /api/login/window": async () => globalThis.myFork.state(),
-  "POST /api/login/token": (b) => signIn(String(b.token ?? "").trim() || bad("토큰을 입력해 주세요.")),
+  "POST /api/login/token": (b) => signIn(String(b.token ?? "").trim() || bad(t("토큰을 입력해 주세요."))),
   "POST /api/login/guest": async (b) => {
     const login = String(b.login ?? "").trim().replace(/^@|^https?:\/\/github\.com\//g, "").replace(/\/.*$/, "");
-    if (!/^[\w-]{1,39}$/.test(login)) bad("GitHub 사용자 이름을 확인해 주세요.");
+    if (!/^[\w-]{1,39}$/.test(login)) bad(t("GitHub 사용자 이름을 확인해 주세요."));
     return enter(login, false);
   },
   "POST /api/logout": async () => { session = null; tellSession(); forks = null; repos.clear(); await rm(join(DATA, "session.json"), { force: true }); await clearCache(); return { ok: true }; },
-  "GET /api/forks": (b, q) => (session ? getForks(q.get("refresh")) : bad("로그인이 필요합니다.", 401)),
+  "GET /api/forks": (b, q) => (session ? getForks(q.get("refresh")) : bad(t("로그인이 필요합니다."), 401)),
   "POST /api/seen": async (b) => { const m = mine(); m.fresh = m.fresh.filter((i) => i !== b.id); await saveLibrary(); return { ok: true }; },
   "POST /api/fav": async (b) => { const m = mine(), k = String(b.key).slice(0, 600); m.favs = m.favs.filter((x) => x !== k); if (b.on) m.favs.unshift(k); await saveLibrary(); return { ok: true }; },
   "POST /api/memo": async (b) => {
     const m = mine(), text = String(b.text ?? ""), id = Number(b.id);
-    if (!Number.isSafeInteger(id)) bad("저장소를 찾지 못했습니다.");
-    if (text.length > MEMO_MAX) bad("메모가 너무 깁니다. 10만 자까지 적을 수 있습니다.");
+    if (!Number.isSafeInteger(id)) bad(t("저장소를 찾지 못했습니다."));
+    if (text.length > MEMO_MAX) bad(t("메모가 너무 깁니다. 10만 자까지 적을 수 있습니다."));
     if (text.trim()) m.memos[id] = { text, at: Date.now() }; else delete m.memos[id];
     await saveLibrary(); return { ok: true };
   },
   "POST /api/export": async () => {
-    if (!session) bad("로그인이 필요합니다.", 401);
-    const m = mine(), name = new Map((forks ?? []).map((r) => [String(r.id), r.full]));
-    const data = { app: "my-fork", version: 1, account: session.login, memos: Object.entries(m.memos).map(([id, v]) => ({ id: +id, repo: name.get(id) ?? "", ...v })), favs: m.favs };
-    return { saved: await globalThis.myFork.saveFile(`my-fork-${session.login}.json`, JSON.stringify(data, null, 2)), memos: data.memos.length, favs: data.favs.length };
+    if (!session) bad(t("로그인이 필요합니다."), 401);
+    const m = mine(), order = new Map((forks ?? []).map((r, i) => [r.id, [i, r.full]])), place = (n) => order.get(n.id)?.[0] ?? Infinity, d = new Date();
+    const notes = Object.entries(m.memos).map(([id, v]) => ({ id: +id, repo: order.get(+id)?.[1] ?? "", ...v })).sort((x, y) => (place(x) === place(y) ? 0 : place(x) - place(y)));
+    if (!notes.length && !m.favs.length) return { empty: true };
+    const date = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+    return { saved: await globalThis.myFork.saveFile(`${t("My Fork 메모")} ${date}.md`, writeNotes({ account: session.login, date, notes, favs: m.favs })), memos: notes.length, favs: m.favs.length };
   },
   "POST /api/import": async () => {
-    if (!session) bad("로그인이 필요합니다.", 401);
+    if (!session) bad(t("로그인이 필요합니다."), 401);
     const text = await globalThis.myFork.openFile();
     if (text === null) return { cancelled: true };
-    let d; try { d = JSON.parse(text); } catch {}
-    if (!["my-fork", "fork-preview"].includes(d?.app) || !Array.isArray(d.memos) || !Array.isArray(d.favs)) bad("My Fork에서 내보낸 파일이 아닙니다.");
-    const m = mine(); let memos = 0;
-    for (const x of d.memos) {
+    const d = readNotes(text) ?? bad(t("My Fork에서 내보낸 파일이 아닙니다."));
+    const m = mine(), own = new Set((forks ?? []).map((r) => r.id)); let memos = 0, kept = 0, lost = 0;
+    for (const x of d.notes) {
       if (!Number.isSafeInteger(x?.id) || typeof x.text !== "string" || !x.text.trim() || x.text.length > MEMO_MAX) continue;
-      const at = Math.min(Number(x.at) || 0, Date.now()), old = m.memos[x.id];
-      if (old && (old.text === x.text || old.at >= at)) continue; // 같은 포크에 메모가 있으면 나중에 쓴 것을 남김
-      m.memos[x.id] = { text: x.text, at }; memos++;
+      // 다시 포크했거나 다른 계정이라 번호가 다르면 저장소 이름으로 찾음
+      const name = String(x.repo ?? "").split("/").pop(), id = own.has(x.id) ? x.id : (name && (forks ?? []).find((r) => r.name === name)?.id) || x.id;
+      const at = Math.min(Number(x.at) || 0, Date.now()), old = m.memos[id];
+      if (old?.text === x.text) continue;
+      if (old && old.at > at) { kept++; continue; } // 이 컴퓨터에서 나중에 쓴 메모는 그대로 둠
+      m.memos[id] = { text: x.text, at: old?.at === at ? Date.now() : at }; memos++; // 시각이 같은데 내용이 다르면 파일을 직접 고친 것
+      if (!own.has(id)) lost++;
     }
-    const add = d.favs.filter((k) => typeof k === "string" && k.length <= 600 && !m.favs.includes(k)); m.favs.push(...new Set(add));
-    await saveLibrary(); return { memos, favs: new Set(add).size };
+    const add = new Set(d.favs.filter((k) => typeof k === "string" && k.length <= 600 && !m.favs.includes(k))); m.favs.push(...add);
+    await saveLibrary(); return { memos, kept, lost, favs: add.size };
   },
   "GET /api/about": async () => ({ version: PKG.version, repo: REPO, theme: globalThis.myFork.theme(), ...globalThis.myFork.options(), cache: await dirSize(join(DATA, "cache")) }),
   "GET /api/notices": async () => ({ text: await readFile(join(HERE, "THIRD_PARTY_NOTICES.md"), "utf8") }),
@@ -192,9 +201,9 @@ const routes = {
   "POST /api/theme": async (b) => { globalThis.myFork.setTheme(["light", "dark"].includes(b.theme) ? b.theme : "system"); return { ok: true }; },
   "POST /api/cache/clear": async () => { await clearCache(); return { ok: true }; },
   "GET /api/scan": async (b, q) => {
-    if (!session) bad("로그인이 필요합니다.", 401);
+    if (!session) bad(t("로그인이 필요합니다."), 401);
     if (!forks) await getForks();
-    return scanRepo(repos.get(q.get("key")) ?? bad("포크 목록을 새로고침해 주세요.", 404));
+    return scanRepo(repos.get(q.get("key")) ?? bad(t("포크 목록을 새로고침해 주세요."), 404));
   },
 };
 
@@ -227,7 +236,7 @@ const server = createServer(async (req, res) => {
       for await (const c of req) if ((body += c).length > 1e6) return res.writeHead(413).end();
       let out;
       try { out = await h(body ? JSON.parse(body) : {}, url.searchParams); }
-      catch (e) { if (e.offline) e = new gh.GhError(503, "GitHub 로그인 화면을 열지 못했습니다. 인터넷 연결을 확인해 주세요."); if (!(e instanceof gh.GhError)) console.error(e); return res.writeHead(e.status ?? 500, { "content-type": TYPES.json }).end(JSON.stringify({ error: e instanceof gh.GhError ? e.message : "처리 중 문제가 생겼습니다. 다시 시도해 주세요." })); }
+      catch (e) { if (e.offline) e = new gh.GhError(503, t("GitHub 로그인 화면을 열지 못했습니다. 인터넷 연결을 확인해 주세요.")); if (!(e instanceof gh.GhError)) console.error(e); return res.writeHead(e.status ?? 500, { "content-type": TYPES.json }).end(JSON.stringify({ error: e instanceof gh.GhError ? e.message : t("처리 중 문제가 생겼습니다. 다시 시도해 주세요.") })); }
       return res.writeHead(200, { "content-type": TYPES.json, "cache-control": "no-store" }).end(JSON.stringify(out));
     }
     if (req.method !== "GET" && req.method !== "HEAD") return res.writeHead(405).end();

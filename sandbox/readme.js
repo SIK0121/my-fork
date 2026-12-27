@@ -1,5 +1,6 @@
 // README를 화면용으로 바꿔 보여 줍니다. 문서 속 스크립트와 위험한 요소는 제거합니다.
 const q = new URL(location.href).searchParams, base = q.get("base"), path = q.get("path"), web = q.get("web"), doc = document.getElementById("doc"), memo = q.has("memo");
+if (!memo) doc.textContent = q.get("wait");
 const say = (m) => parent.postMessage(m, "*"), fit = () => say({ type: "height", h: doc.offsetHeight });
 const outside = (u) => /^([a-z][a-z\d+.-]*:|\/\/)/i.test(u);
 const local = (u) => { const x = new URL(u, "http://x/" + (u.startsWith("/") ? "" : path)); return x.pathname.slice(1); }; // 저장소 안의 상대 주소
@@ -35,4 +36,4 @@ function markdown(text) {
     else if (memo && !outside(u)) return;
     else say({ type: "link", url: outside(u) ? new URL(u, "https://github.com").href : web + local(u) });
   });
-})().catch(() => { doc.textContent = "README를 불러오지 못했습니다."; }).finally(() => { fit(); new ResizeObserver(fit).observe(doc); });
+})().catch(() => { doc.textContent = q.get("fail"); }).finally(() => { fit(); new ResizeObserver(fit).observe(doc); });

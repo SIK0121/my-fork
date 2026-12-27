@@ -2,6 +2,7 @@
 import { app, BrowserWindow, WebContentsView, Menu, session, shell, nativeTheme, dialog, safeStorage, screen, Tray, Notification, nativeImage } from "electron";
 import { join } from "node:path";
 import { readFileSync, writeFileSync, mkdirSync, statSync, existsSync, cpSync, renameSync } from "node:fs";
+import { t, lang, setLang, LANGS, LANGUAGES, systemLang } from "./ui/lang.js";
 
 if (app.isPackaged) for (const k of Object.keys(process.env)) if (k.startsWith("FP_")) delete process.env[k]; // 시험용 설정은 배포본에서 무시
 const LEFT = 380; // 로그인 화면 왼쪽 안내 영역 너비 (ui/style.css의 .login과 같은 값)
@@ -11,7 +12,7 @@ const HOME = new URL(LOGIN).origin;
 const allowed = (u) => { try { const x = new URL(u); return x.origin === HOME || (x.protocol === "https:" && ["accounts.google.com", "appleid.apple.com"].includes(x.hostname)); } catch { return false; } };
 const openOutside = (u) => { if (/^https:\/\//.test(u)) shell.openExternal(u); };
 
-app.setAppUserModelId("io.github.ssc9827.myfork");
+app.setAppUserModelId("io.github.sik0121.myfork");
 if (!app.requestSingleInstanceLock()) app.quit();
 const MAC = process.platform === "darwin", HERE = import.meta.dirname;
 let win = null, view = null, finish = null, done = false, tray = null, quitting = false, asking = false, signedIn = false, appUrl = null, server = null;
@@ -54,16 +55,17 @@ globalThis.myFork = {
   setOptions: (o) => { if (typeof o.tray === "boolean") prefs.tray = o.tray; if (typeof o.notify === "boolean") prefs.notify = o.notify; savePrefs(); drawTray(); },
   onSession: (on) => { if (signedIn !== on) { signedIn = on; drawMenu(); } },
   saveFile: async (name, text) => {
-    const { filePath } = await dialog.showSaveDialog(win, { defaultPath: join(app.getPath("documents"), name), filters: [{ name: "My Fork 백업", extensions: ["json"] }] });
+    const { filePath } = await dialog.showSaveDialog(win, { defaultPath: join(app.getPath("documents"), name), filters: [{ name: t("마크다운 문서"), extensions: ["md"] }] });
     if (!filePath) return false;
     writeFileSync(filePath, text); return true;
   },
   openFile: async () => {
-    const { filePaths } = await dialog.showOpenDialog(win, { properties: ["openFile"], filters: [{ name: "My Fork 백업", extensions: ["json"] }] });
+    const { filePaths } = await dialog.showOpenDialog(win, { properties: ["openFile"], filters: [{ name: t("My Fork 메모"), extensions: ["md", "json"] }] });
     if (!filePaths?.[0]) return null;
     return statSync(filePaths[0]).size > 2e7 ? "" : readFileSync(filePaths[0], "utf8");
   },
   showLogin: (on) => view?.setVisible(on),
+  setLang: (l) => useLang(l),
   theme: () => prefs.theme ?? "system",
   setTheme: (t) => { prefs.theme = nativeTheme.themeSource = t; savePrefs(); },
   // 액세스 토큰은 운영체제의 암호화 기능으로 잠가 저장하고, 쓸 수 없으면 저장하지 않습니다.
@@ -117,7 +119,7 @@ function open(command) {
 }
 async function askTray() {
   if (asking) return; asking = true;
-  const { response } = await dialog.showMessageBox(win, { type: "question", title: "My Fork", message: "창을 닫아도 시스템 트레이에 남겨 둘까요?", detail: "트레이에 남겨 두면 새로 추가한 포크를 찾아 알려 드립니다.\n이 선택은 나중에 도구 > 설정에서 바꿀 수 있습니다.", buttons: ["트레이에 남기기", "완전히 종료", "취소"], defaultId: 0, cancelId: 2, noLink: true });
+  const { response } = await dialog.showMessageBox(win, { type: "question", title: "My Fork", message: t("창을 닫아도 시스템 트레이에 남겨 둘까요?"), detail: t("트레이에 남겨 두면 새로 추가한 포크를 찾아 알려 드립니다.\n이 선택은 나중에 도구 > 설정에서 바꿀 수 있습니다."), buttons: [t("트레이에 남기기"), t("완전히 종료"), t("취소")], defaultId: 0, cancelId: 2, noLink: true });
   asking = false;
   if (response === 2) return;
   prefs.tray = response === 0; savePrefs(); drawTray();
@@ -130,7 +132,7 @@ function drawTray() {
   try {
     const icon = nativeImage.createFromPath(join(HERE, "ui", MAC ? "trayTemplate.png" : "tray.png"));
     tray = new Tray(icon); tray.setToolTip("My Fork");
-    tray.setContextMenu(Menu.buildFromTemplate([{ label: "열기", click: () => open() }, { label: "새 포크 확인", click: () => checkForks(true) }, { type: "separator" }, { label: "종료", click: () => app.quit() }]));
+    tray.setContextMenu(Menu.buildFromTemplate([{ label: t("열기"), click: () => open() }, { label: t("새 포크 확인"), click: () => checkForks(true) }, { type: "separator" }, { label: t("종료"), click: () => app.quit() }]));
     if (!MAC) tray.on("click", () => open());
   } catch (e) { console.error(e); tray = null; }
 }
@@ -138,28 +140,36 @@ function tell(title, body) {
   if (process.platform === "win32" && tray) { tray.removeAllListeners("balloon-click"); tray.once("balloon-click", () => open()); return tray.displayBalloon({ title, content: body, icon: nativeImage.createFromPath(join(HERE, "ui", "tray.png")) }); }
   if (Notification.isSupported()) { const n = new Notification({ title, body }); n.on("click", () => open()); n.show(); }
 }
+// 언어를 바꾸면 메뉴, 트레이, 화면을 함께 바꿉니다. 고른 적이 없으면 컴퓨터 언어를 따릅니다.
+function useLang(l) {
+  if (!LANGS.includes(l)) return;
+  prefs.lang = l; savePrefs(); setLang(l); drawMenu(); tray?.destroy(); tray = null; drawTray();
+  win?.webContents.executeJavaScript(`window.fpCommand?.("lang:${l}")`).catch(() => {});
+}
 // 창이 닫혀 있는 동안 한 시간에 한 번 새 포크를 확인합니다.
 async function checkForks(asked) {
   if (asked && win) return open("refresh");
   if (!asked && (win || prefs.notify === false)) return;
   try {
     const added = await server.checkForks();
-    if (added.length) tell(`새 포크 ${added.length}개를 찾았습니다`, added.join(", "));
-    else if (asked) tell("My Fork", signedIn ? "새 포크가 없습니다." : "로그인한 뒤 확인할 수 있습니다.");
+    if (added.length) tell(t("새 포크 {0}개를 찾았습니다", added.length), added.join(", "));
+    else if (asked) tell("My Fork", signedIn ? t("새 포크가 없습니다.") : t("로그인한 뒤 확인할 수 있습니다."));
   } catch (e) { if (asked) tell("My Fork", e.message); }
 }
 
 function drawMenu() {
-  const go = (c) => () => open(c), quit = { label: MAC ? "My Fork 종료" : "종료", accelerator: MAC ? "Cmd+Q" : "Ctrl+Q", click: () => app.quit() }, line = { type: "separator" };
+  const go = (c) => () => open(c), quit = { label: MAC ? t("My Fork 종료") : t("종료"), accelerator: MAC ? "Cmd+Q" : "Ctrl+Q", click: () => app.quit() }, line = { type: "separator" };
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    ...(MAC ? [{ role: "appMenu", label: "My Fork", submenu: [{ label: "My Fork 정보", click: go("about") }, line, { role: "hide", label: "가리기" }, line, quit] }] : []),
-    { label: "편집", submenu: [{ role: "undo", label: "실행 취소" }, { role: "redo", label: "다시 실행" }, line, { role: "cut", label: "잘라내기" }, { role: "copy", label: "복사" }, { role: "paste", label: "붙여넣기" }, { role: "selectAll", label: "모두 선택" }] },
-    { label: "보기", submenu: [{ label: "포크 새로고침", accelerator: "CmdOrCtrl+R", click: go("refresh") },
-      { label: "포크 정렬", submenu: [["date", "포크한 날짜순 (최신 먼저)"], ["name", "이름순"]].map(([k, label]) => ({ label, type: "radio", checked: (prefs.sort ?? "date") === k, click: () => { prefs.sort = k; savePrefs(); open(`sort:${k}`); } })) }, line, { role: "zoomIn", label: "확대" }, { role: "zoomOut", label: "축소" }, { role: "resetZoom", label: "원래 크기" }, { role: "togglefullscreen", label: "전체 화면" }] },
-    { label: "창", submenu: [{ role: "minimize", label: "최소화" }, { role: "close", label: "닫기" }] },
-    { label: "도구", submenu: [
-      { label: "정보", click: go("about") }, { label: "설정", accelerator: "CmdOrCtrl+,", click: go("settings") }, line,
-      { label: "계정 변경", enabled: signedIn, click: go("switch") }, signedIn ? { label: "로그아웃", click: go("logout") } : { label: "로그인", click: go("login") }, ...(MAC ? [] : [line, quit]) ] },
+    ...(MAC ? [{ role: "appMenu", label: "My Fork", submenu: [{ label: t("My Fork 정보"), click: go("about") }, line, { role: "hide", label: t("가리기") }, line, quit] }] : []),
+    { label: t("편집"), submenu: [{ role: "undo", label: t("실행 취소") }, { role: "redo", label: t("다시 실행") }, line, { role: "cut", label: t("잘라내기") }, { role: "copy", label: t("복사") }, { role: "paste", label: t("붙여넣기") }, { role: "selectAll", label: t("모두 선택") }] },
+    { label: t("보기"), submenu: [{ label: t("포크 새로고침"), accelerator: "CmdOrCtrl+R", click: go("refresh") },
+      { label: t("포크 정렬"), submenu: [["date", t("포크한 날짜순 (최신 먼저)")], ["name", t("이름순")]].map(([k, label]) => ({ label, type: "radio", checked: (prefs.sort ?? "date") === k, click: () => { prefs.sort = k; savePrefs(); open(`sort:${k}`); } })) }, line, { role: "zoomIn", label: t("확대") }, { role: "zoomOut", label: t("축소") }, { role: "resetZoom", label: t("원래 크기") }, { role: "togglefullscreen", label: t("전체 화면") }] },
+    { label: t("창"), submenu: [{ role: "minimize", label: t("최소화") }, { role: "close", label: t("닫기") }] },
+    { label: t("도구"), submenu: [
+      { label: t("메모"), enabled: signedIn, submenu: [{ label: t("MD 파일로 내보내기..."), click: go("export") }, { label: t("MD 파일에서 가져오기..."), click: go("import") }] }, line,
+      { label: t("정보"), click: go("about") }, { label: t("설정"), accelerator: "CmdOrCtrl+,", click: go("settings") },
+      { label: "언어 / Language", submenu: LANGS.map((l) => ({ label: LANGUAGES[l].name, type: "radio", checked: lang === l, click: () => useLang(l) })) }, line,
+      { label: t("계정 변경"), enabled: signedIn, click: go("switch") }, signedIn ? { label: t("로그아웃"), click: go("logout") } : { label: t("로그인"), click: go("login") }, ...(MAC ? [] : [line, quit]) ] },
   ]));
 }
 
@@ -169,9 +179,10 @@ app.on("activate", () => { if (appUrl) open(); });
 app.on("second-instance", () => { if (appUrl) open(); });
 app.whenReady().then(async () => {
   nativeTheme.themeSource = prefs.theme ?? "system";
+  setLang(prefs.lang ?? systemLang(app.getPreferredSystemLanguages()[0] ?? app.getLocale()));
   session.defaultSession.setPermissionRequestHandler((_, p, cb) => cb(["clipboard-sanitized-write", "fullscreen", "pointerLock"].includes(p)));
   drawMenu();
   server = await import("./server.mjs"); appUrl = await server.ready;
   drawTray(); open();
   setInterval(checkForks, +(process.env.FP_CHECK_MS ?? 3600000));
-}).catch((e) => { dialog.showErrorBox("My Fork를 시작하지 못했습니다", String(e?.message ?? e)); app.quit(); });
+}).catch((e) => { dialog.showErrorBox(t("My Fork를 시작하지 못했습니다"), String(e?.message ?? e)); app.quit(); });
